@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/WelcomeScreen.tscn" id="2_ws"]
+[ext_resource type="PackedScene" path="res://scenes/GameScreen.tscn" id="3_gs"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="WelcomeScreen" parent="." instance=ExtResource("2_ws")]
+layout_mode = 1
+
+[node name="GameScreen" parent="." instance=ExtResource("3_gs")]
+visible = false
+layout_mode = 1
