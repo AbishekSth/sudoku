@@ -158,7 +158,7 @@ func _build_ui() -> void:
 
 	_root_vbox = VBoxContainer.new()
 	_root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_root_vbox.add_theme_constant_override("separation", 26)
+	_root_vbox.add_theme_constant_override("separation", 34)
 	center_wrap.add_child(_root_vbox)
 
 	# --- 1. Header ---
@@ -182,6 +182,7 @@ func _build_ui() -> void:
 	_subtitle_lbl = UIHelper.make_label("Pure logic · Gentle flow", 24, Color.WHITE)
 	title_box.add_child(_title_lbl)
 	title_box.add_child(_subtitle_lbl)
+	_subtitle_lbl.visible = false
 
 	var top_actions := HBoxContainer.new()
 	top_actions.add_theme_constant_override("separation", 12)
@@ -190,11 +191,11 @@ func _build_ui() -> void:
 
 	_stats_btn = UIHelper.make_button("Stats", 24, Vector2(114, 72), false)
 	_stats_btn.pressed.connect(_open_stats_modal)
-	top_actions.add_child(_stats_btn)
 
 	_sound_btn = UIHelper.make_button("SFX", 24, Vector2(98, 72), false)
 	_sound_btn.pressed.connect(_toggle_sound)
 	top_actions.add_child(_sound_btn)
+	_sound_btn.visible = false
 
 	_theme_btn = UIHelper.make_button("Theme", 24, Vector2(130, 72), false)
 	_theme_btn.pressed.connect(_cycle_theme)
@@ -269,11 +270,12 @@ func _build_ui() -> void:
 
 	_config_header_lbl = UIHelper.make_label("Choose Game Attributes", 32, Color.WHITE)
 	cfg_vbox.add_child(_config_header_lbl)
+	_config_header_lbl.text = "New game"
 
 	# Difficulty section
 	var diff_head_row := HBoxContainer.new()
 	cfg_vbox.add_child(diff_head_row)
-	_diff_header_lbl = UIHelper.make_label("DIFFICULTY", 21, Color.WHITE)
+	_diff_header_lbl = UIHelper.make_label("Difficulty", 21, Color.WHITE)
 	_diff_header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_diff_best_lbl = UIHelper.make_label("", 21, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 	diff_head_row.add_child(_diff_header_lbl)
@@ -290,7 +292,7 @@ func _build_ui() -> void:
 		_diff_buttons[key] = btn
 
 	# Variant section
-	_variant_header_lbl = UIHelper.make_label("BOARD VARIANT", 21, Color.WHITE)
+	_variant_header_lbl = UIHelper.make_label("Board", 21, Color.WHITE)
 	cfg_vbox.add_child(_variant_header_lbl)
 
 	var var_row := HBoxContainer.new()
@@ -307,7 +309,7 @@ func _build_ui() -> void:
 	cfg_vbox.add_child(_variant_desc_lbl)
 
 	# Play Mode section
-	_mode_header_lbl = UIHelper.make_label("PLAY STYLE", 21, Color.WHITE)
+	_mode_header_lbl = UIHelper.make_label("Style", 21, Color.WHITE)
 	cfg_vbox.add_child(_mode_header_lbl)
 
 	var mode_row := HBoxContainer.new()
@@ -332,12 +334,15 @@ func _build_ui() -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 16)
 	_root_vbox.add_child(footer)
+	_stats_btn.custom_minimum_size = Vector2(0, 78)
+	_stats_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(_stats_btn)
 
 	_howto_btn = UIHelper.make_button("How to Play", 24, Vector2(0, 78))
 	_howto_btn.pressed.connect(_open_howto_modal)
 	footer.add_child(_howto_btn)
 
-	_settings_btn = UIHelper.make_button("Preferences", 24, Vector2(0, 78))
+	_settings_btn = UIHelper.make_button("Settings", 24, Vector2(0, 78))
 	_settings_btn.pressed.connect(_open_settings_modal)
 	footer.add_child(_settings_btn)
 
@@ -407,6 +412,17 @@ func _open_modal(title: String) -> void:
 	UIHelper.pop_in(_modal_panel)
 
 
+func is_modal_open() -> bool:
+	return _modal_backdrop != null and _modal_backdrop.visible
+
+
+func close_modal_if_open() -> bool:
+	if is_modal_open():
+		_close_modal()
+		return true
+	return false
+
+
 func _close_modal() -> void:
 	SoundFX.play_tap()
 	_modal_backdrop.visible = false
@@ -464,7 +480,7 @@ func _open_howto_modal() -> void:
 		"• Fill every row, column, and 3×3 box with digits 1 through 9 without repeating.",
 		"• Diagonal X Variant: Both main diagonals must also contain 1 through 9.",
 		"• Flow Streak: Consecutive right placements build your combo multiplier and chime up a pentatonic scale.",
-		"• Fast Fill: Tap a number on the pad first (or toggle Lock) to quickly tap cells with that digit.",
+		"• Quick Fill: Tap a number on the pad first (or toggle Quick) to quickly tap cells with that digit.",
 		"• Pencil Notes: Toggle Notes to jot candidate digits; placing a solved digit auto-clears matching peer notes.",
 	]
 	for line in lines:
@@ -484,7 +500,7 @@ func _open_settings_modal() -> void:
 	_add_setting_toggle("Highlight Matching Digits", ThemeManager.highlight_same_numbers, "same")
 	_add_setting_toggle("Auto-Clear Peer Notes", ThemeManager.auto_clear_notes, "notes")
 
-	_open_modal("Preferences")
+	_open_modal("Settings")
 
 
 func _add_setting_toggle(label_txt: String, initial: bool, pref_key: String) -> void:
@@ -624,7 +640,7 @@ func _apply_theme(_id: String) -> void:
 	_theme_btn.text = theme_name
 	_sound_btn.text = "SFX" if ThemeManager.sound_enabled else "Mute"
 
-	ThemeManager.style_button(_stats_btn, ThemeManager.c("surface"), ThemeManager.c("text_primary"), 18, ThemeManager.c("border"), 2)
+	ThemeManager.style_button(_stats_btn, Color.TRANSPARENT, ThemeManager.c("text_secondary"), 20)
 	ThemeManager.style_button(
 		_sound_btn,
 		ThemeManager.c("surface") if ThemeManager.sound_enabled else ThemeManager.c("surface_alt"),
@@ -647,7 +663,7 @@ func _apply_theme(_id: String) -> void:
 	# Daily card
 	_daily_panel.add_theme_stylebox_override(
 		"panel",
-		ThemeManager.make_box(ThemeManager.c("surface"), 26, ThemeManager.c("border"), 2, 0.06)
+		ThemeManager.make_box(ThemeManager.c("surface"), 26, Color.TRANSPARENT, 0, 0.05)
 	)
 	_daily_title_lbl.add_theme_color_override("font_color", ThemeManager.c("text_primary"))
 	_daily_sub_lbl.add_theme_color_override("font_color", ThemeManager.c("text_secondary"))
@@ -660,7 +676,7 @@ func _apply_theme(_id: String) -> void:
 	# Config card
 	_config_panel.add_theme_stylebox_override(
 		"panel",
-		ThemeManager.make_box(ThemeManager.c("surface"), 28, ThemeManager.c("border"), 2, 0.08)
+		ThemeManager.make_box(ThemeManager.c("surface"), 28, Color.TRANSPARENT, 0, 0.05)
 	)
 	_config_header_lbl.add_theme_color_override("font_color", ThemeManager.c("text_primary"))
 	_diff_header_lbl.add_theme_color_override("font_color", ThemeManager.c("text_secondary"))
@@ -692,5 +708,5 @@ func _apply_theme(_id: String) -> void:
 			ThemeManager.style_button(b, ThemeManager.c("surface_alt"), ThemeManager.c("text_primary"), 18)
 
 	ThemeManager.style_button(_start_btn, ThemeManager.c("accent"), ThemeManager.c("accent_text"), 24)
-	ThemeManager.style_button(_howto_btn, ThemeManager.c("surface"), ThemeManager.c("text_primary"), 20, ThemeManager.c("border"), 2)
-	ThemeManager.style_button(_settings_btn, ThemeManager.c("surface"), ThemeManager.c("text_primary"), 20, ThemeManager.c("border"), 2)
+	ThemeManager.style_button(_howto_btn, Color.TRANSPARENT, ThemeManager.c("text_secondary"), 20)
+	ThemeManager.style_button(_settings_btn, Color.TRANSPARENT, ThemeManager.c("text_secondary"), 20)

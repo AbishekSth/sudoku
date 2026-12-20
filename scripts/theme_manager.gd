@@ -197,10 +197,14 @@ func style_button(
 	border_color: Color = Color.TRANSPARENT,
 	border_width: int = 0
 ) -> void:
+	var is_clear: bool = bg_color.a <= 0.01
 	var normal := make_box(bg_color, radius, border_color, border_width)
-	var hover := make_box(bg_color.lightened(0.06), radius, border_color, border_width)
-	var pressed := make_box(bg_color.darkened(0.08), radius, border_color, border_width)
-	var disabled := make_box(bg_color.lerp(c("bg"), 0.45), radius, border_color, border_width)
+	var hover_col: Color = Color(text_color.r, text_color.g, text_color.b, 0.08) if is_clear else bg_color.lightened(0.06)
+	var press_col: Color = Color(text_color.r, text_color.g, text_color.b, 0.14) if is_clear else bg_color.darkened(0.08)
+	var dis_col: Color = Color.TRANSPARENT if is_clear else bg_color.lerp(c("bg"), 0.45)
+	var hover := make_box(hover_col, radius, border_color, border_width)
+	var pressed := make_box(press_col, radius, border_color, border_width)
+	var disabled := make_box(dis_col, radius, border_color, border_width)
 
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
@@ -227,6 +231,7 @@ func save_settings() -> void:
 	var file := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify(data))
+	settings_changed.emit()
 
 
 func load_settings() -> void:

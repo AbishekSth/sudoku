@@ -23,7 +23,7 @@ const MODES := {
 
 
 static func box_of(r: int, c: int) -> int:
-	return (r / 3) * 3 + (c / 3)
+	return int(r / 3.0) * 3 + int(c / 3.0)
 
 
 static func idx_of(r: int, c: int) -> int:
@@ -188,9 +188,9 @@ static func _fill_recursive(
 	for idx in range(81):
 		if grid[idx] != 0:
 			continue
-		var r: int = idx / 9
+		var r: int = int(idx / 9.0)
 		var c: int = idx % 9
-		var b: int = (r / 3) * 3 + (c / 3)
+		var b: int = int(r / 3.0) * 3 + int(c / 3.0)
 		var used: int = row_m[r] | col_m[c] | box_m[b]
 		if is_x:
 			if r == c:
@@ -217,26 +217,26 @@ static func _fill_recursive(
 			digits.append(d)
 	_shuffle_int_array(digits, rng)
 
-	var r: int = best_idx / 9
-	var c: int = best_idx % 9
-	var b: int = (r / 3) * 3 + (c / 3)
+	var best_r: int = int(best_idx / 9.0)
+	var best_c: int = best_idx % 9
+	var best_b: int = int(best_r / 3.0) * 3 + int(best_c / 3.0)
 
 	for d in digits:
 		var bit: int = 1 << d
 		grid[best_idx] = d
-		row_m[r] |= bit
-		col_m[c] |= bit
-		box_m[b] |= bit
-		var nd1: int = diag1_m | bit if (is_x and r == c) else diag1_m
-		var nd2: int = diag2_m | bit if (is_x and r + c == 8) else diag2_m
+		row_m[best_r] |= bit
+		col_m[best_c] |= bit
+		box_m[best_b] |= bit
+		var nd1: int = diag1_m | bit if (is_x and best_r == best_c) else diag1_m
+		var nd2: int = diag2_m | bit if (is_x and best_r + best_c == 8) else diag2_m
 
 		if _fill_recursive(grid, row_m, col_m, box_m, nd1, nd2, is_x, rng, state):
 			return true
 
 		grid[best_idx] = 0
-		row_m[r] &= ~bit
-		col_m[c] &= ~bit
-		box_m[b] &= ~bit
+		row_m[best_r] &= ~bit
+		col_m[best_c] &= ~bit
+		box_m[best_b] &= ~bit
 
 	return false
 
@@ -259,9 +259,9 @@ static func count_solutions(board: Array[int], is_x: bool, limit: int = 2) -> in
 		var v: int = grid[idx]
 		if v == 0:
 			continue
-		var r: int = idx / 9
+		var r: int = int(idx / 9.0)
 		var c: int = idx % 9
-		var b: int = (r / 3) * 3 + (c / 3)
+		var b: int = int(r / 3.0) * 3 + int(c / 3.0)
 		var bit: int = 1 << v
 		if (row_m[r] & bit) != 0 or (col_m[c] & bit) != 0 or (box_m[b] & bit) != 0:
 			return 0
@@ -299,9 +299,9 @@ static func _count_recursive(
 	for idx in range(81):
 		if grid[idx] != 0:
 			continue
-		var r: int = idx / 9
+		var r: int = int(idx / 9.0)
 		var c: int = idx % 9
-		var b: int = (r / 3) * 3 + (c / 3)
+		var b: int = int(r / 3.0) * 3 + int(c / 3.0)
 		var used: int = row_m[r] | col_m[c] | box_m[b]
 		if is_x:
 			if r == c:
@@ -322,9 +322,9 @@ static func _count_recursive(
 	if best_idx == -1:
 		return 1
 
-	var r: int = best_idx / 9
-	var c: int = best_idx % 9
-	var b: int = (r / 3) * 3 + (c / 3)
+	var best_r: int = int(best_idx / 9.0)
+	var best_c: int = best_idx % 9
+	var best_b: int = int(best_r / 3.0) * 3 + int(best_c / 3.0)
 	var total: int = 0
 
 	for d in range(1, 10):
@@ -332,18 +332,18 @@ static func _count_recursive(
 		if (best_mask & bit) == 0:
 			continue
 		grid[best_idx] = d
-		row_m[r] |= bit
-		col_m[c] |= bit
-		box_m[b] |= bit
-		var nd1: int = diag1_m | bit if (is_x and r == c) else diag1_m
-		var nd2: int = diag2_m | bit if (is_x and r + c == 8) else diag2_m
+		row_m[best_r] |= bit
+		col_m[best_c] |= bit
+		box_m[best_b] |= bit
+		var nd1: int = diag1_m | bit if (is_x and best_r == best_c) else diag1_m
+		var nd2: int = diag2_m | bit if (is_x and best_r + best_c == 8) else diag2_m
 
 		total += _count_recursive(grid, row_m, col_m, box_m, nd1, nd2, is_x, limit - total)
 
 		grid[best_idx] = 0
-		row_m[r] &= ~bit
-		col_m[c] &= ~bit
-		box_m[b] &= ~bit
+		row_m[best_r] &= ~bit
+		col_m[best_c] &= ~bit
+		box_m[best_b] &= ~bit
 
 		if total >= limit:
 			return total
@@ -354,9 +354,9 @@ static func _count_recursive(
 static func get_candidates_mask(board: Array[int], idx: int, is_x: bool) -> int:
 	if board[idx] != 0:
 		return 0
-	var r: int = idx / 9
+	var r: int = int(idx / 9.0)
 	var c: int = idx % 9
-	var b: int = (r / 3) * 3 + (c / 3)
+	var b: int = int(r / 3.0) * 3 + int(c / 3.0)
 	var used: int = 0
 	for i in range(9):
 		var vr: int = board[r * 9 + i]
@@ -365,7 +365,7 @@ static func get_candidates_mask(board: Array[int], idx: int, is_x: bool) -> int:
 		var vc: int = board[i * 9 + c]
 		if vc != 0:
 			used |= (1 << vc)
-	var br: int = (b / 3) * 3
+	var br: int = int(b / 3.0) * 3
 	var bc: int = (b % 3) * 3
 	for dr in range(3):
 		for dc in range(3):
@@ -395,15 +395,15 @@ static func get_conflicts(board: Array[int], is_x: bool) -> Array[bool]:
 		var v: int = board[i]
 		if v == 0:
 			continue
-		var r: int = i / 9
+		var r: int = int(i / 9.0)
 		var c: int = i % 9
-		var b: int = (r / 3) * 3 + (c / 3)
+		var b: int = int(r / 3.0) * 3 + int(c / 3.0)
 		for j in range(i + 1, 81):
 			if board[j] != v:
 				continue
-			var r2: int = j / 9
+			var r2: int = int(j / 9.0)
 			var c2: int = j % 9
-			var b2: int = (r2 / 3) * 3 + (c2 / 3)
+			var b2: int = int(r2 / 3.0) * 3 + int(c2 / 3.0)
 			var is_peer: bool = (r == r2) or (c == c2) or (b == b2)
 			if is_x and not is_peer:
 				if (r == c and r2 == c2) or (r + c == 8 and r2 + c2 == 8):
@@ -418,13 +418,13 @@ static func get_conflicts(board: Array[int], is_x: bool) -> Array[bool]:
 static func are_peers(idx_a: int, idx_b: int, is_x: bool) -> bool:
 	if idx_a == idx_b:
 		return false
-	var r1: int = idx_a / 9
+	var r1: int = int(idx_a / 9.0)
 	var c1: int = idx_a % 9
-	var r2: int = idx_b / 9
+	var r2: int = int(idx_b / 9.0)
 	var c2: int = idx_b % 9
 	if r1 == r2 or c1 == c2:
 		return true
-	if (r1 / 3) == (r2 / 3) and (c1 / 3) == (c2 / 3):
+	if int(r1 / 3.0) == int(r2 / 3.0) and int(c1 / 3.0) == int(c2 / 3.0):
 		return true
 	if is_x:
 		if r1 == c1 and r2 == c2:
@@ -459,7 +459,7 @@ static func get_completed_units(board: Array[int], is_x: bool) -> Dictionary:
 			cols.append(c)
 
 	for b in range(9):
-		var br: int = (b / 3) * 3
+		var br: int = int(b / 3.0) * 3
 		var bc: int = (b % 3) * 3
 		var mask: int = 0
 		for dr in range(3):
@@ -514,7 +514,7 @@ static func find_hint(board: Array[int], solution: Array[int], is_x: bool) -> Di
 
 	# 2. Look for Hidden Single in Box, Row, Col, or Diagonal
 	for b in range(9):
-		var br: int = (b / 3) * 3
+		var br: int = int(b / 3.0) * 3
 		var bc: int = (b % 3) * 3
 		var cells: Array[int] = []
 		for dr in range(3):

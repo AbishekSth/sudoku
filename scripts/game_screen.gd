@@ -235,7 +235,7 @@ func _build_ui() -> void:
 	top_bar.add_theme_constant_override("separation", 12)
 	_main_vbox.add_child(top_bar)
 
-	_home_btn = UIHelper.make_button("Home", 24, Vector2(130, 74), false)
+	_home_btn = UIHelper.make_button("‹ Menu", 26, Vector2(130, 74), false)
 	_home_btn.pressed.connect(_on_home_pressed)
 	top_bar.add_child(_home_btn)
 
@@ -246,6 +246,7 @@ func _build_ui() -> void:
 	_theme_btn = UIHelper.make_button("Theme", 23, Vector2(124, 74), false)
 	_theme_btn.pressed.connect(_on_theme_pressed)
 	top_bar.add_child(_theme_btn)
+	_theme_btn.visible = false
 
 	_pause_btn = UIHelper.make_button("Pause", 23, Vector2(124, 74), false)
 	_pause_btn.pressed.connect(_toggle_pause)
@@ -273,6 +274,10 @@ func _build_ui() -> void:
 	_timer_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m_row.add_child(_timer_lbl)
 
+	var top_space := Control.new()
+	top_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_main_vbox.add_child(top_space)
+
 	# --- 3. Toast Slot (fixed height prevents layout shift) ---
 	var toast_slot := CenterContainer.new()
 	toast_slot.custom_minimum_size = Vector2(0, 56)
@@ -295,10 +300,11 @@ func _build_ui() -> void:
 	# --- 4. BoardView ---
 	_board_view = BoardView.new()
 	_board_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_board_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_board_view.size_flags_vertical = Control.SIZE_FILL
 	_board_view.custom_minimum_size = Vector2(520, 520)
 	_board_view.cell_tapped.connect(_on_cell_tapped)
 	_main_vbox.add_child(_board_view)
+	_board_view.resized.connect(_fit_board)
 
 	# --- 5. Action Toolbar ---
 	var actions_row := HBoxContainer.new()
@@ -317,13 +323,14 @@ func _build_ui() -> void:
 	_notes_btn.pressed.connect(_on_toggle_notes)
 	actions_row.add_child(_notes_btn)
 
-	_lock_btn = UIHelper.make_button("Fast", 23, Vector2(0, 86))
+	_lock_btn = UIHelper.make_button("Quick", 23, Vector2(0, 86))
 	_lock_btn.pressed.connect(_on_toggle_lock)
 	actions_row.add_child(_lock_btn)
 
 	_hint_btn = UIHelper.make_button("Hint", 23, Vector2(0, 86))
 	_hint_btn.pressed.connect(_on_hint)
 	actions_row.add_child(_hint_btn)
+	_set_tool_icons()
 
 	# --- 6. Number Pad (1-9) ---
 	var pad_row := HBoxContainer.new()
@@ -351,6 +358,10 @@ func _build_ui() -> void:
 		inner.add_child(sub_l)
 		_num_main_lbls.append(main_l)
 		_num_sub_lbls.append(sub_l)
+
+	var bottom_space := Control.new()
+	bottom_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_main_vbox.add_child(bottom_space)
 
 	# --- 7. Confetti & Overlay Modal ---
 	_confetti = ConfettiOverlay.new()
@@ -435,7 +446,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_hint()
 			get_viewport().set_input_as_handled()
 		elif selected_idx >= 0:
-			var r: int = selected_idx / 9
+			var r: int = int(selected_idx / 9.0)
 			var c: int = selected_idx % 9
 			if keycode == KEY_LEFT:
 				selected_idx = r * 9 + ((c + 8) % 9)
@@ -474,10 +485,10 @@ func _on_digit_pressed(d: int) -> void:
 	if lock_mode:
 		if locked_digit == d:
 			locked_digit = 0
-			_show_toast("Fast Fill cleared", ThemeManager.c("text_secondary"), 1.2)
+			_show_toast("Quick Fill cleared", ThemeManager.c("text_secondary"), 1.2)
 		else:
 			locked_digit = d
-			_show_toast("Locked %d — tap cells to place" % d, ThemeManager.c("accent"), 1.8)
+			_show_toast("Quick Fill: %d locked" % d, ThemeManager.c("accent"), 1.8)
 		SoundFX.play_tap()
 		SoundFX.haptic(10)
 		_refresh_board_selection()
@@ -485,11 +496,11 @@ func _on_digit_pressed(d: int) -> void:
 		return
 
 	if selected_idx < 0:
-		# Quality-of-life: tapping a number with no cell selected locks it softly via Fast Fill highlight
+		# Quality-of-life: tapping a number with no cell selected locks it softly via Quick Fill highlight
 		locked_digit = d
 		lock_mode = true
 		SoundFX.play_tap()
-		_show_toast("Fast Fill: %d selected" % d, ThemeManager.c("accent"), 1.8)
+		_show_toast("Quick Fill: %d selected" % d, ThemeManager.c("accent"), 1.8)
 		_refresh_board_selection()
 		_update_pad_and_tools_style()
 		return
@@ -668,13 +679,13 @@ func _on_toggle_lock() -> void:
 	lock_mode = not lock_mode
 	if not lock_mode:
 		locked_digit = 0
-		_show_toast("Fast Fill OFF", ThemeManager.c("text_secondary"), 1.2)
+		_show_toast("Quick Fill OFF", ThemeManager.c("text_secondary"), 1.2)
 	else:
 		if selected_idx >= 0 and board[selected_idx] > 0:
 			locked_digit = board[selected_idx]
-			_show_toast("Locked %d — tap cells to place" % locked_digit, ThemeManager.c("accent"), 1.6)
+			_show_toast("Quick Fill: %d locked" % locked_digit, ThemeManager.c("accent"), 1.6)
 		else:
-			_show_toast("Fast Fill ON — pick a digit", ThemeManager.c("accent"), 1.6)
+			_show_toast("Quick Fill ON — pick a digit", ThemeManager.c("accent"), 1.6)
 	SoundFX.play_tap()
 	SoundFX.haptic(10)
 	_refresh_board_selection()
@@ -772,7 +783,7 @@ func _check_unit_completions(_placed_idx: int) -> void:
 		var b: int = int(b_var)
 		if not _done_boxes[b]:
 			_done_boxes[b] = true
-			var br: int = (b / 3) * 3
+			var br: int = int(b / 3.0) * 3
 			var bc: int = (b % 3) * 3
 			var cells: Array[int] = []
 			for dr in range(3):
@@ -1083,6 +1094,44 @@ func _close_overlay() -> void:
 	_overlay_backdrop.visible = false
 
 
+func _fit_board() -> void:
+	if _board_view.size.x < 100.0:
+		return
+	var max_h: float = maxf(360.0, get_viewport_rect().size.y - 720.0)
+	var side: float = maxf(360.0, minf(_board_view.size.x, max_h))
+	if absf(_board_view.custom_minimum_size.y - side) > 1.0:
+		_board_view.set_deferred("custom_minimum_size", Vector2(360.0, side))
+
+
+const TOOL_ICONS := {
+	"undo": "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+	"erase": "M7 20h13M5 17l-2-2a2 2 0 0 1 0-3l9-9a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8zM8 8l8 8",
+	"notes": "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4",
+	"quick": "M13 2L4 14h7l-1 8 10-13h-7z",
+	"hint": "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2z",
+}
+
+
+func _set_tool_icons() -> void:
+	var buttons := {"undo": _undo_btn, "erase": _erase_btn, "notes": _notes_btn, "quick": _lock_btn, "hint": _hint_btn}
+	for key in buttons:
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="%s"/></svg>' % TOOL_ICONS[key]
+		var img := Image.new()
+		img.load_svg_from_string(svg, 2.0)
+		var btn: Button = buttons[key]
+		btn.icon = ImageTexture.create_from_image(img)
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		btn.custom_minimum_size.y = 112
+
+
+func _tint_tool_icons() -> void:
+	for btn in [_undo_btn, _erase_btn, _notes_btn, _lock_btn, _hint_btn]:
+		var col: Color = btn.get_theme_color("font_color")
+		for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_disabled_color"]:
+			btn.add_theme_color_override(state, col)
+
+
 func _apply_theme(_id: String) -> void:
 	if not is_inside_tree():
 		return
@@ -1093,14 +1142,11 @@ func _apply_theme(_id: String) -> void:
 	var theme_name: String = str(ThemeManager.get_theme()["name"]).split(" ")[0]
 	_theme_btn.text = theme_name
 
-	ThemeManager.style_button(_home_btn, ThemeManager.c("surface"), ThemeManager.c("text_primary"), 18, ThemeManager.c("border"), 2)
+	ThemeManager.style_button(_home_btn, Color.TRANSPARENT, ThemeManager.c("text_secondary"), 18)
 	ThemeManager.style_button(_theme_btn, ThemeManager.c("accent_soft"), ThemeManager.c("accent"), 18)
-	ThemeManager.style_button(_pause_btn, ThemeManager.c("surface"), ThemeManager.c("text_primary"), 18, ThemeManager.c("border"), 2)
+	ThemeManager.style_button(_pause_btn, Color.TRANSPARENT, ThemeManager.c("text_secondary"), 18)
 
-	_metrics_panel.add_theme_stylebox_override(
-		"panel",
-		ThemeManager.make_box(ThemeManager.c("surface"), 20, ThemeManager.c("border"), 2)
-	)
+	_metrics_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_lives_lbl.add_theme_color_override(
 		"font_color",
 		ThemeManager.c("error") if (max_mistakes > 0 and mistakes >= max_mistakes - 1 and mistakes > 0) else ThemeManager.c("text_secondary")
@@ -1118,30 +1164,31 @@ func _update_pad_and_tools_style() -> void:
 
 	var surf := ThemeManager.c("surface")
 	var surf_alt := ThemeManager.c("surface_alt")
-	var border := ThemeManager.c("border")
 	var txt := ThemeManager.c("text_primary")
 	var txt_sec := ThemeManager.c("text_secondary")
 	var acc := ThemeManager.c("accent")
 	var acc_soft := ThemeManager.c("accent_soft")
 	var acc_txt := ThemeManager.c("accent_text")
 
-	ThemeManager.style_button(_undo_btn, surf, txt, 18, border, 2)
-	ThemeManager.style_button(_erase_btn, surf, txt, 18, border, 2)
-	ThemeManager.style_button(_hint_btn, ThemeManager.c("secondary_soft"), ThemeManager.c("secondary"), 18)
+	ThemeManager.style_button(_undo_btn, Color.TRANSPARENT, txt, 18)
+	ThemeManager.style_button(_erase_btn, Color.TRANSPARENT, txt, 18)
+	ThemeManager.style_button(_hint_btn, Color.TRANSPARENT, ThemeManager.c("secondary"), 18)
 
 	if notes_mode:
 		_notes_btn.text = "Notes ON"
 		ThemeManager.style_button(_notes_btn, acc, acc_txt, 18)
 	else:
 		_notes_btn.text = "Notes"
-		ThemeManager.style_button(_notes_btn, surf, txt, 18, border, 2)
+		ThemeManager.style_button(_notes_btn, Color.TRANSPARENT, txt, 18)
 
 	if lock_mode:
-		_lock_btn.text = "Fast ON"
+		_lock_btn.text = "Quick ON"
 		ThemeManager.style_button(_lock_btn, acc, acc_txt, 18)
 	else:
-		_lock_btn.text = "Fast"
-		ThemeManager.style_button(_lock_btn, surf, txt, 18, border, 2)
+		_lock_btn.text = "Quick"
+		ThemeManager.style_button(_lock_btn, Color.TRANSPARENT, txt, 18)
+
+	_tint_tool_icons()
 
 	for d in range(1, 10):
 		var idx: int = d - 1
@@ -1162,6 +1209,6 @@ func _update_pad_and_tools_style() -> void:
 			main_l.add_theme_color_override("font_color", acc)
 			sub_l.add_theme_color_override("font_color", txt_sec)
 		else:
-			ThemeManager.style_button(btn, surf, txt, 20, border, 2)
-			main_l.add_theme_color_override("font_color", txt)
+			ThemeManager.style_button(btn, surf, acc, 20)
+			main_l.add_theme_color_override("font_color", acc)
 			sub_l.add_theme_color_override("font_color", txt_sec)
