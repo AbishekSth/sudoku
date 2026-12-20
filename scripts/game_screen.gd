@@ -446,7 +446,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_hint()
 			get_viewport().set_input_as_handled()
 		elif selected_idx >= 0:
-			var r: int = selected_idx / 9
+			var r: int = int(selected_idx / 9.0)
 			var c: int = selected_idx % 9
 			if keycode == KEY_LEFT:
 				selected_idx = r * 9 + ((c + 8) % 9)
@@ -485,10 +485,10 @@ func _on_digit_pressed(d: int) -> void:
 	if lock_mode:
 		if locked_digit == d:
 			locked_digit = 0
-			_show_toast("Fast Fill cleared", ThemeManager.c("text_secondary"), 1.2)
+			_show_toast("Quick Fill cleared", ThemeManager.c("text_secondary"), 1.2)
 		else:
 			locked_digit = d
-			_show_toast("Locked %d — tap cells to place" % d, ThemeManager.c("accent"), 1.8)
+			_show_toast("Quick Fill: %d locked" % d, ThemeManager.c("accent"), 1.8)
 		SoundFX.play_tap()
 		SoundFX.haptic(10)
 		_refresh_board_selection()
@@ -496,11 +496,11 @@ func _on_digit_pressed(d: int) -> void:
 		return
 
 	if selected_idx < 0:
-		# Quality-of-life: tapping a number with no cell selected locks it softly via Fast Fill highlight
+		# Quality-of-life: tapping a number with no cell selected locks it softly via Quick Fill highlight
 		locked_digit = d
 		lock_mode = true
 		SoundFX.play_tap()
-		_show_toast("Fast Fill: %d selected" % d, ThemeManager.c("accent"), 1.8)
+		_show_toast("Quick Fill: %d selected" % d, ThemeManager.c("accent"), 1.8)
 		_refresh_board_selection()
 		_update_pad_and_tools_style()
 		return
@@ -679,13 +679,13 @@ func _on_toggle_lock() -> void:
 	lock_mode = not lock_mode
 	if not lock_mode:
 		locked_digit = 0
-		_show_toast("Fast Fill OFF", ThemeManager.c("text_secondary"), 1.2)
+		_show_toast("Quick Fill OFF", ThemeManager.c("text_secondary"), 1.2)
 	else:
 		if selected_idx >= 0 and board[selected_idx] > 0:
 			locked_digit = board[selected_idx]
-			_show_toast("Locked %d — tap cells to place" % locked_digit, ThemeManager.c("accent"), 1.6)
+			_show_toast("Quick Fill: %d locked" % locked_digit, ThemeManager.c("accent"), 1.6)
 		else:
-			_show_toast("Fast Fill ON — pick a digit", ThemeManager.c("accent"), 1.6)
+			_show_toast("Quick Fill ON — pick a digit", ThemeManager.c("accent"), 1.6)
 	SoundFX.play_tap()
 	SoundFX.haptic(10)
 	_refresh_board_selection()
@@ -783,7 +783,7 @@ func _check_unit_completions(_placed_idx: int) -> void:
 		var b: int = int(b_var)
 		if not _done_boxes[b]:
 			_done_boxes[b] = true
-			var br: int = (b / 3) * 3
+			var br: int = int(b / 3.0) * 3
 			var bc: int = (b % 3) * 3
 			var cells: Array[int] = []
 			for dr in range(3):
@@ -1095,9 +1095,12 @@ func _close_overlay() -> void:
 
 
 func _fit_board() -> void:
-	var side: float = minf(_board_view.size.x, get_viewport_rect().size.y - 720.0)
+	if _board_view.size.x < 100.0:
+		return
+	var max_h: float = maxf(360.0, get_viewport_rect().size.y - 720.0)
+	var side: float = maxf(360.0, minf(_board_view.size.x, max_h))
 	if absf(_board_view.custom_minimum_size.y - side) > 1.0:
-		_board_view.set_deferred("custom_minimum_size", Vector2(520, side))
+		_board_view.set_deferred("custom_minimum_size", Vector2(360.0, side))
 
 
 const TOOL_ICONS := {
@@ -1161,7 +1164,6 @@ func _update_pad_and_tools_style() -> void:
 
 	var surf := ThemeManager.c("surface")
 	var surf_alt := ThemeManager.c("surface_alt")
-	var border := ThemeManager.c("border")
 	var txt := ThemeManager.c("text_primary")
 	var txt_sec := ThemeManager.c("text_secondary")
 	var acc := ThemeManager.c("accent")

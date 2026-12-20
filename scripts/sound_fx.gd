@@ -125,7 +125,7 @@ func _make_marimba(freq: float, duration: float, amp: float) -> AudioStreamWAV:
 
 func _make_double_tone(f1: float, f2: float, duration: float, amp: float) -> AudioStreamWAV:
 	var count: int = maxi(1, int(MIX_RATE * duration))
-	var half: int = count / 2
+	var half: int = int(count / 2.0)
 	var bytes := PackedByteArray()
 	bytes.resize(count * 2)
 	for i in range(count):

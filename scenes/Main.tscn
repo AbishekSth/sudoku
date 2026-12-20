@@ -1,10 +1,11 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://4cwmo841xmhy"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://bk670n7japxjq" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/WelcomeScreen.tscn" id="2_ws"]
-[ext_resource type="PackedScene" path="res://scenes/GameScreen.tscn" id="3_gs"]
+[ext_resource type="PackedScene" uid="uid://dkqunhuunmy8" path="res://scenes/GameScreen.tscn" id="3_gs"]
+[ext_resource type="PackedScene" path="res://scenes/SplashScreen.tscn" id="4_ss"]
 
-[node name="Main" type="Control"]
+[node name="Main" type="Control" unique_id=608110176]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -13,9 +14,11 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="WelcomeScreen" parent="." instance=ExtResource("2_ws")]
+[node name="WelcomeScreen" parent="." unique_id=130272471 instance=ExtResource("2_ws")]
 layout_mode = 1
 
-[node name="GameScreen" parent="." instance=ExtResource("3_gs")]
-visible = false
+[node name="GameScreen" parent="." unique_id=1342713815 instance=ExtResource("3_gs")]
+layout_mode = 1
+
+[node name="SplashScreen" parent="." unique_id=1870213351 instance=ExtResource("4_ss")]
 layout_mode = 1

@@ -33,6 +33,7 @@ func _init() -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	ThemeManager.theme_changed.connect(_on_theme_changed)
+	ThemeManager.settings_changed.connect(queue_redraw)
 
 
 func _on_theme_changed(_id: String) -> void:
@@ -181,7 +182,7 @@ func _draw() -> void:
 
 	# Draw cell backgrounds
 	for idx in range(81):
-		var r: int = idx / 9
+		var r: int = int(idx / 9.0)
 		var c: int = idx % 9
 		var cell_rect := Rect2(
 			origin + Vector2(float(c) * _cell_size, float(r) * _cell_size),
@@ -268,7 +269,7 @@ func _draw() -> void:
 
 	# Selected cell accent border
 	if not is_obscured and selected_idx >= 0 and selected_idx < 81:
-		var sr: int = selected_idx / 9
+		var sr: int = int(selected_idx / 9.0)
 		var sc: int = selected_idx % 9
 		var sel_rect := Rect2(
 			origin + Vector2(float(sc) * _cell_size + 2.0, float(sr) * _cell_size + 2.0),
@@ -280,8 +281,8 @@ func _draw() -> void:
 		var font_p: Font = get_theme_default_font()
 		var p_size: int = maxi(24, int(side * 0.055))
 		var msg := "PAUSED"
-		var str_sz: Vector2 = font_p.get_string_size(msg, HORIZONTAL_ALIGNMENT_CENTER, -1, p_size)
-		var baseline := origin + Vector2((side - str_sz.x) * 0.5, side * 0.5 + font_p.get_ascent(p_size) * 0.35)
+		var p_sz: Vector2 = font_p.get_string_size(msg, HORIZONTAL_ALIGNMENT_CENTER, -1, p_size)
+		var baseline := origin + Vector2((side - p_sz.x) * 0.5, side * 0.5 + font_p.get_ascent(p_size) * 0.35)
 		draw_string(font_p, baseline, msg, HORIZONTAL_ALIGNMENT_LEFT, -1, p_size, ThemeManager.c("text_muted"))
 		return
 
@@ -291,7 +292,7 @@ func _draw() -> void:
 	var note_font_size: int = maxi(10, int(_cell_size * 0.24))
 
 	for idx in range(81):
-		var r: int = idx / 9
+		var r: int = int(idx / 9.0)
 		var c: int = idx % 9
 		var cell_pos: Vector2 = origin + Vector2(float(c) * _cell_size, float(r) * _cell_size)
 
@@ -333,7 +334,7 @@ func _draw() -> void:
 			for d in range(1, 10):
 				if (mask & (1 << d)) == 0:
 					continue
-				var nr: int = (d - 1) / 3
+				var nr: int = int((d - 1) / 3.0)
 				var nc: int = (d - 1) % 3
 				var ntxt: String = str(d)
 				var n_sz: Vector2 = font.get_string_size(ntxt, HORIZONTAL_ALIGNMENT_LEFT, -1, note_font_size)

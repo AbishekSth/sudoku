@@ -28,7 +28,7 @@ func get_today_date_str() -> String:
 
 func format_time(seconds: float) -> String:
 	var total: int = maxi(0, int(seconds))
-	var mins: int = total / 60
+	var mins: int = int(total / 60.0)
 	var secs: int = total % 60
 	return "%02d:%02d" % [mins, secs]
 

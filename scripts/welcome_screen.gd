@@ -189,10 +189,8 @@ func _build_ui() -> void:
 	top_actions.alignment = BoxContainer.ALIGNMENT_END
 	header.add_child(top_actions)
 
-	var footer_stats_holder: Array = []
 	_stats_btn = UIHelper.make_button("Stats", 24, Vector2(114, 72), false)
 	_stats_btn.pressed.connect(_open_stats_modal)
-	footer_stats_holder.append(_stats_btn)
 
 	_sound_btn = UIHelper.make_button("SFX", 24, Vector2(98, 72), false)
 	_sound_btn.pressed.connect(_toggle_sound)
@@ -414,6 +412,17 @@ func _open_modal(title: String) -> void:
 	UIHelper.pop_in(_modal_panel)
 
 
+func is_modal_open() -> bool:
+	return _modal_backdrop != null and _modal_backdrop.visible
+
+
+func close_modal_if_open() -> bool:
+	if is_modal_open():
+		_close_modal()
+		return true
+	return false
+
+
 func _close_modal() -> void:
 	SoundFX.play_tap()
 	_modal_backdrop.visible = false
@@ -471,7 +480,7 @@ func _open_howto_modal() -> void:
 		"• Fill every row, column, and 3×3 box with digits 1 through 9 without repeating.",
 		"• Diagonal X Variant: Both main diagonals must also contain 1 through 9.",
 		"• Flow Streak: Consecutive right placements build your combo multiplier and chime up a pentatonic scale.",
-		"• Fast Fill: Tap a number on the pad first (or toggle Lock) to quickly tap cells with that digit.",
+		"• Quick Fill: Tap a number on the pad first (or toggle Quick) to quickly tap cells with that digit.",
 		"• Pencil Notes: Toggle Notes to jot candidate digits; placing a solved digit auto-clears matching peer notes.",
 	]
 	for line in lines:
