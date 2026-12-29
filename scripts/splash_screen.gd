@@ -6,7 +6,7 @@ signal finished
 var _bg: ColorRect
 var _safe_margin: MarginContainer
 var _brand_box: VBoxContainer
-var _logo_mark: LogoMark
+var _logo_rect: TextureRect
 var _title_lbl: Label
 var _credit_box: VBoxContainer
 var _from_lbl: Label
@@ -15,55 +15,6 @@ var _company_lbl: Label
 var _tween: Tween
 var _done: bool = false
 var _elapsed: float = 0.0
-
-
-class LogoMark extends Control:
-	func _init() -> void:
-		custom_minimum_size = Vector2(168, 168)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var side: float = minf(size.x, size.y)
-		if side <= 16.0:
-			return
-		var origin := Vector2((size.x - side) * 0.5, (size.y - side) * 0.5)
-		var accent: Color = ThemeManager.c("accent")
-		var fg: Color = ThemeManager.c("accent_text")
-
-		# Soft shadow
-		var shadow_sb := StyleBoxFlat.new()
-		shadow_sb.bg_color = Color(0, 0, 0, 0.10)
-		shadow_sb.set_corner_radius_all(36)
-		draw_style_box(shadow_sb, Rect2(origin + Vector2(0, 8), Vector2(side, side)))
-
-		# Rounded badge card
-		var card_sb := StyleBoxFlat.new()
-		card_sb.bg_color = accent
-		card_sb.set_corner_radius_all(36)
-		draw_style_box(card_sb, Rect2(origin, Vector2(side, side)))
-
-		# Minimal 3x3 Sudoku grid inside badge
-		var pad: float = side * 0.22
-		var g_orig := origin + Vector2(pad, pad)
-		var g_side: float = side - pad * 2.0
-		var cell: float = g_side / 3.0
-
-		# Subtle highlighted diagonal cells to echo Sudoku + X-Sudoku essence
-		var tile_col := Color(fg.r, fg.g, fg.b, 0.22)
-		for i in range(3):
-			var r_rect := Rect2(
-				g_orig + Vector2(float(i) * cell + 3.0, float(i) * cell + 3.0),
-				Vector2(cell - 6.0, cell - 6.0)
-			)
-			draw_rect(r_rect, tile_col, true)
-
-		var line_col := Color(fg.r, fg.g, fg.b, 0.88)
-		for i in range(1, 3):
-			var off: float = float(i) * cell
-			draw_line(g_orig + Vector2(off, 0), g_orig + Vector2(off, g_side), line_col, 3.0, true)
-			draw_line(g_orig + Vector2(0, off), g_orig + Vector2(g_side, off), line_col, 3.0, true)
-
-		draw_rect(Rect2(g_orig, Vector2(g_side, g_side)), line_col, false, 3.5)
 
 
 func _ready() -> void:
@@ -127,8 +78,8 @@ func _build_ui() -> void:
 	logo_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_brand_box.add_child(logo_center)
 
-	_logo_mark = LogoMark.new()
-	logo_center.add_child(_logo_mark)
+	_logo_rect = UIHelper.make_logo_rect(220.0)
+	logo_center.add_child(_logo_rect)
 
 	_title_lbl = UIHelper.make_label("Sudoku", 64, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -191,4 +142,3 @@ func _apply_theme(_id: String) -> void:
 	_title_lbl.add_theme_color_override("font_color", ThemeManager.c("text_primary"))
 	_from_lbl.add_theme_color_override("font_color", ThemeManager.c("text_muted"))
 	_company_lbl.add_theme_color_override("font_color", ThemeManager.c("accent"))
-	_logo_mark.queue_redraw()

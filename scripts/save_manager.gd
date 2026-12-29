@@ -4,7 +4,9 @@ var data := {"game": {}, "best": {}, "used": {}}
 var puzzles: Dictionary = {}
 
 func _ready() -> void:
-	puzzles = JSON.parse_string(FileAccess.get_file_as_string("res://data/puzzles.json"))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/puzzles.json"))
+	if parsed is Dictionary:
+		puzzles = parsed
 	if FileAccess.file_exists(PATH):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if d is Dictionary:
@@ -35,4 +37,5 @@ func add_time(level: String, sec: float) -> void:
 	save()
 
 func format_time(s: float) -> String:
-	return "%02d:%02d" % [int(s) / 60, int(s) % 60]
+	var total: int = maxi(0, int(s))
+	return "%02d:%02d" % [int(total / 60.0), total % 60]

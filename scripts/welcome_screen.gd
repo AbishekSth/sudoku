@@ -11,6 +11,9 @@ func _ready() -> void:
 func refresh_cards() -> void:
 	var v := Kit.page(self)
 	Kit.space(v)
+	var logo_center := CenterContainer.new()
+	logo_center.add_child(UIHelper.make_logo_rect(168.0))
+	v.add_child(logo_center)
 	v.add_child(Kit.label("Sudoku", 104))
 	v.add_child(Kit.label("Simple. Calm. Just play.", 32, "text_secondary"))
 	Kit.space(v)

@@ -80,6 +80,27 @@ static func make_card(pad_h: int = 28, pad_v: int = 24) -> Dictionary:
 	return {"panel": panel, "margin": margin}
 
 
+static func make_logo_rect(side: float) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = load_logo_texture()
+	rect.custom_minimum_size = Vector2(side, side)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+static func load_logo_texture() -> Texture2D:
+	if ResourceLoader.exists("res://assets/logo.png"):
+		var tex: Resource = ResourceLoader.load("res://assets/logo.png")
+		if tex is Texture2D:
+			return tex as Texture2D
+	var img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/logo.png"))
+	if img != null and not img.is_empty():
+		return ImageTexture.create_from_image(img)
+	return null
+
+
 static func pop_in(node: Control) -> void:
 	node.reset_size()
 	node.pivot_offset = node.size * 0.5

@@ -14,13 +14,16 @@ config/name="Sudoku"
 run/main_scene="res://scenes/Main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://assets/logo.png"
+boot_splash/bg_color=Color(0.964706, 0.952941, 0.92549, 1)
+boot_splash/image="res://assets/logo.png"
 
 [autoload]
 
 ThemeManager="*res://scripts/theme_manager.gd"
 SoundFX="*res://scripts/sound_fx.gd"
 SaveManager="*res://scripts/save_manager.gd"
+Ads="*res://scripts/ads.gd"
 
 [display]
 
