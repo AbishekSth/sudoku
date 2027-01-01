@@ -11,12 +11,14 @@ config_version=5
 [application]
 
 config/name="Sudoku"
+config/description="Sudoku puzzle game"
+config/version="1.0.0"
 run/main_scene="res://scenes/Main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "Mobile")
-config/icon="res://assets/logo.png"
 boot_splash/bg_color=Color(0.964706, 0.952941, 0.92549, 1)
 boot_splash/image="res://assets/logo.png"
+config/icon="uid://b1b56jyl41tsi"
 
 [autoload]
 
@@ -35,6 +37,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/admob/plugin.cfg")
+
 [gui]
 
 common/auto_focus_strategy=1
@@ -52,4 +58,5 @@ pointing/emulate_touch_from_mouse=true
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/multi_bounce_occlusion/enabled=true

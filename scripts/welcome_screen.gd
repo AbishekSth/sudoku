@@ -51,14 +51,27 @@ func _settings() -> void:
 	if is_instance_valid(modal):
 		modal.queue_free()
 	var dark := ThemeManager.current_theme_id == "midnight"
-	modal = Kit.dialog(self, "Settings", "", [
+	var items: Array = [
 		["Done", func(): pass],
 		["Sound: " + on.call(ThemeManager.sound_enabled), flip.bind("sound_enabled")],
 		["Vibration: " + on.call(ThemeManager.haptics_enabled), flip.bind("haptics_enabled")],
 		["Dark mode: " + on.call(dark), func():
 			ThemeManager.set_theme_id("paper" if dark else "midnight")
 			refresh_cards()
-			_settings()]])
+			_settings()],
+	]
+	if Ads.is_privacy_options_required():
+		items.append(["Ad preferences", _open_ad_preferences])
+	items.append(["Privacy policy", _open_privacy_policy])
+	modal = Kit.dialog(self, "Settings", "", items)
+
+
+func _open_ad_preferences() -> void:
+	Ads.show_privacy_options(self, _settings)
+
+
+func _open_privacy_policy() -> void:
+	Ads.open_privacy_policy(self)
 
 func close_modal_if_open() -> bool:
 	if is_instance_valid(modal) and not modal.is_queued_for_deletion():

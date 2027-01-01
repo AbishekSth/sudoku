@@ -173,9 +173,11 @@ static func dialog(owner: Control, title: String, body: String, actions: Array) 
 	v.add_child(label(title, 48))
 	if body != "":
 		v.add_child(label(body, 32, "text_secondary"))
+	var btn_h: int = 96 if actions.size() > 4 else 120
 	for i in actions.size():
 		var cb: Callable = actions[i][1]
 		v.add_child(button(actions[i][0], func():
 			shade.queue_free()
-			cb.call(), i == 0))
+			if cb.is_valid():
+				cb.call(), i == 0, btn_h))
 	return shade

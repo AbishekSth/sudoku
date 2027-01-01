@@ -1,19 +1,30 @@
 extends Node
 
+signal consent_updated
+
 # Official Google AdMob Android TEST Ad Unit IDs.
 # Replace these with your real AdMob IDs and set USE_TEST_ADS = false before release.
 const USE_TEST_ADS := true
+const FORCE_UMP_EEA_DEBUG := false # Set true while testing GDPR form outside Europe on a test device
+const UMP_TEST_DEVICE_HASHED_IDS: Array[String] = [] # Add hashed ID from Android logcat for UMP debug testing
+const PRIVACY_POLICY_URL := "https://sites.google.com/view/aextechnology/privacy-policy-sudoku" # Replace with your real hosted URL before publishing
 const ADMOB_APP_ID := "ca-app-pub-3940256099942544~3347511713"
 const BANNER_ID := "ca-app-pub-3940256099942544/6300978111"
 const INTERSTITIAL_ID := "ca-app-pub-3940256099942544/1033173712"
 const REWARDED_ID := "ca-app-pub-3940256099942544/5224354917"
 
+const AD_PREFS_PATH := "user://ad_prefs.json"
 const BANNER_HEIGHT := 112
 const INTERSTITIAL_EVERY := 2
 const INTERSTITIAL_SECONDS := 3.0
 const REWARDED_SECONDS := 5.0
 
 var banner_visible: bool = false
+var personalized_ads: bool = true
+var consent_checked: bool = false
+var _privacy_options_required: bool = true
+var _mobile_ads_initialized: bool = false
+var _privacy_options_callback: Callable = Callable()
 var _showing_fullscreen: bool = false
 var _games_completed: int = 0
 
@@ -36,12 +47,18 @@ var _reward_ready: bool = false
 
 
 func _ready() -> void:
+	_load_ad_prefs()
 	_layer = CanvasLayer.new()
 	_layer.layer = 100
 	add_child(_layer)
 	_build_banner()
 	_build_fullscreen_overlay()
 	ThemeManager.theme_changed.connect(_on_theme_changed)
+	if _has_native_ump():
+		request_consent()
+	else:
+		consent_checked = true
+		_privacy_options_required = true
 
 
 func _on_theme_changed(_id: String) -> void:
@@ -108,6 +125,171 @@ func rewarded(done: Callable) -> void:
 
 func _has_native_admob() -> bool:
 	return Engine.has_singleton("PoingGodotAdMob") or Engine.has_singleton("AdMob")
+
+
+func _has_native_ump() -> bool:
+	return Engine.has_singleton("PoingGodotAdMobUserMessagingPlatform") and Engine.has_singleton("PoingGodotAdMobConsentInformation")
+
+
+func request_consent() -> void:
+	if not _has_native_ump():
+		consent_checked = true
+		_privacy_options_required = true
+		consent_updated.emit()
+		return
+
+	var request := ConsentRequestParameters.new()
+	request.tag_for_under_age_of_consent = false
+
+	if FORCE_UMP_EEA_DEBUG or (OS.is_debug_build() and not UMP_TEST_DEVICE_HASHED_IDS.is_empty()):
+		var debug_settings := ConsentDebugSettings.new()
+		debug_settings.debug_geography = DebugGeography.Values.EEA if FORCE_UMP_EEA_DEBUG else DebugGeography.Values.DISABLED
+		for hashed_id in UMP_TEST_DEVICE_HASHED_IDS:
+			debug_settings.test_device_hashed_ids.append(hashed_id)
+		request.consent_debug_settings = debug_settings
+
+	UserMessagingPlatform.consent_information.update(
+		request,
+		_on_consent_update_success,
+		_on_consent_update_failure
+	)
+
+
+func _on_consent_update_success() -> void:
+	_sync_privacy_options_status()
+	var status: int = UserMessagingPlatform.consent_information.get_consent_status()
+	if status == ConsentInformation.ConsentStatus.REQUIRED and UserMessagingPlatform.consent_information.get_is_consent_form_available():
+		UserMessagingPlatform.load_consent_form(_on_consent_form_load_success, _on_consent_form_load_failure)
+	else:
+		_finalize_consent_flow()
+
+
+func _on_consent_update_failure(error: FormError) -> void:
+	if error != null:
+		push_warning("UMP consent update failed [%d]: %s" % [error.error_code, error.message])
+	_sync_privacy_options_status()
+	_finalize_consent_flow()
+
+
+func _on_consent_form_load_success(form: ConsentForm) -> void:
+	var status: int = UserMessagingPlatform.consent_information.get_consent_status()
+	if status == ConsentInformation.ConsentStatus.REQUIRED:
+		form.show(_on_consent_form_dismissed)
+	else:
+		_finalize_consent_flow()
+
+
+func _on_consent_form_load_failure(error: FormError) -> void:
+	if error != null:
+		push_warning("UMP consent form load failed [%d]: %s" % [error.error_code, error.message])
+	_sync_privacy_options_status()
+	_finalize_consent_flow()
+
+
+func _on_consent_form_dismissed(error: FormError) -> void:
+	if error != null:
+		push_warning("UMP consent form dismissed with error [%d]: %s" % [error.error_code, error.message])
+	_sync_privacy_options_status()
+	_finalize_consent_flow()
+
+
+func _sync_privacy_options_status() -> void:
+	if not _has_native_ump():
+		_privacy_options_required = true
+		return
+	var req_status: int = UserMessagingPlatform.consent_information.get_privacy_options_requirement_status()
+	_privacy_options_required = (req_status == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED)
+
+
+func _finalize_consent_flow() -> void:
+	consent_checked = true
+	if _has_native_ump():
+		var status: int = UserMessagingPlatform.consent_information.get_consent_status()
+		var allowed: bool = (
+			status == ConsentInformation.ConsentStatus.OBTAINED
+			or status == ConsentInformation.ConsentStatus.NOT_REQUIRED
+		)
+		if allowed and not _mobile_ads_initialized and _has_native_admob() and not USE_TEST_ADS:
+			_mobile_ads_initialized = true
+			MobileAds.initialize()
+	consent_updated.emit()
+
+
+func reset_consent_for_debug() -> void:
+	if _has_native_ump() and OS.is_debug_build():
+		UserMessagingPlatform.consent_information.reset()
+		request_consent()
+
+
+func open_privacy_policy(owner: Control = null) -> void:
+	if PRIVACY_POLICY_URL == "" or PRIVACY_POLICY_URL.contains("example.com"):
+		if is_instance_valid(owner):
+			Kit.dialog(
+				owner,
+				"Privacy Policy",
+				"Replace PRIVACY_POLICY_URL in scripts/ads.gd with your live privacy policy link before publishing.",
+				[["Close", Callable()]]
+			)
+		return
+	OS.shell_open(PRIVACY_POLICY_URL)
+
+
+func is_privacy_options_required() -> bool:
+	if _has_native_ump():
+		_sync_privacy_options_status()
+		return _privacy_options_required
+	return true
+
+
+func show_privacy_options(owner: Control, on_done: Callable = Callable()) -> void:
+	if _has_native_ump():
+		_privacy_options_callback = on_done
+		UserMessagingPlatform.show_privacy_options_form(_on_privacy_options_form_dismissed)
+		return
+	var current_txt := "Personalized ads: On" if personalized_ads else "Personalized ads: Off"
+	Kit.dialog(
+		owner,
+		"Ad Preferences",
+		"Choose how ads are shown.\n(Test mode: on Android with AdMob UMP installed, this opens Google's consent form.)\n\n" + current_txt,
+		[
+			["Allow personalized ads", _set_personalized_ads.bind(true, on_done)],
+			["Non-personalized ads only", _set_personalized_ads.bind(false, on_done)],
+			["Cancel", on_done],
+		]
+	)
+
+
+func _on_privacy_options_form_dismissed(error: FormError) -> void:
+	if error != null:
+		push_warning("UMP privacy options form error [%d]: %s" % [error.error_code, error.message])
+	_sync_privacy_options_status()
+	consent_updated.emit()
+	var cb := _privacy_options_callback
+	_privacy_options_callback = Callable()
+	if cb.is_valid():
+		cb.call()
+
+
+func _set_personalized_ads(allow: bool, on_done: Callable) -> void:
+	personalized_ads = allow
+	_save_ad_prefs()
+	consent_updated.emit()
+	if on_done.is_valid():
+		on_done.call()
+
+
+func _save_ad_prefs() -> void:
+	var f := FileAccess.open(AD_PREFS_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"personalized_ads": personalized_ads}))
+
+
+func _load_ad_prefs() -> void:
+	if not FileAccess.file_exists(AD_PREFS_PATH):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(AD_PREFS_PATH))
+	if parsed is Dictionary:
+		personalized_ads = bool(parsed.get("personalized_ads", true))
 
 
 func _open_test_overlay(is_rewarded: bool, done: Callable) -> void:
